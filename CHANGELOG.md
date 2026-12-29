@@ -12,6 +12,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   price, age-rating, territory, locale and metadata changes told
   apart). See `docs/catalog-diff.md`.
 
+### Fixed
+- `SearchEngine`: Arabic names match with or without vowel marks
+  (tashkeel) and tatweel, in the listing or in the query.
+- `SearchEngine`: the package builds with the macOS SDK, where
+  `Category` was ambiguous with the Objective-C runtime's type.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

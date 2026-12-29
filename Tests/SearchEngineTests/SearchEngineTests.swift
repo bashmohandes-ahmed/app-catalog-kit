@@ -10,7 +10,7 @@ final class SearchEngineTests: XCTestCase {
         keywords: String = "",
         description: String = "",
         developer: String = "Example Labs",
-        category: Category = .productivity,
+        category: CatalogCore.Category = .productivity,
         age: AgeRating = .fourPlus,
         price: PriceTier = .free
     ) -> AppListing {
@@ -107,6 +107,45 @@ final class SearchEngineTests: XCTestCase {
         XCTAssertEqual(Tokenizer.tokenize("الى"), ["الى"])  // short: untouched
     }
 
+    /// Asserts that `query` finds the listing named `name` as an exact term,
+    /// so typo tolerance cannot stand in for normalization.
+    private func assertArabicName(
+        _ name: String, isFoundExactlyBy query: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let index = SearchIndex(listings: [arabicApp(name: name)], locale: "ar-EG")
+        let hit = index.search(query).first
+        XCTAssertEqual(hit?.listing.id.rawValue, "com.example.arabic", file: file, line: line)
+        XCTAssertEqual(hit?.explanation.matches.map(\.typoDistance), [0], file: file, line: line)
+        XCTAssertEqual(hit?.explanation.matches.map(\.isPrefixMatch), [false], file: file, line: line)
+    }
+
+    private func arabicApp(name: String) -> AppListing {
+        var listing = app("com.example.arabic", name: name)
+        listing.primaryLocale = "ar-EG"
+        listing.metadata = [LocalizedMetadata(locale: "ar-EG", name: name)]
+        return listing
+    }
+
+    func testArabicDiacriticsInQueryMatchPlainName() {
+        assertArabicName("محمد", isFoundExactlyBy: "مُحَمَّد")
+    }
+
+    func testPlainArabicQueryMatchesNameWithDiacritics() {
+        assertArabicName("مُحَمَّد", isFoundExactlyBy: "محمد")
+    }
+
+    func testTatweelInArabicQueryMatchesPlainName() {
+        assertArabicName("محمد", isFoundExactlyBy: "محمــد")
+    }
+
+    func testDifferentArabicNameDoesNotMatch() {
+        let index = SearchIndex(listings: [arabicApp(name: "محمد")], locale: "ar-EG")
+        XCTAssertTrue(index.search("خالد").isEmpty)
+        // Hamza is part of the letter, not a vowel mark, so it is kept.
+        XCTAssertNotEqual(Tokenizer.tokenize("سأل"), Tokenizer.tokenize("سال"))
+    }
+
     func testFilters() {
         let index = SearchIndex(listings: catalog, locale: "en-US")
         XCTAssertTrue(index.search("budget", filters: SearchFilters(freeOnly: true)).isEmpty)
@@ -155,6 +194,6 @@ final class SearchEngineTests: XCTestCase {
 
 // Category has no food/drink case in this taxonomy; alias used above so the
 // fixture reads naturally. (Kept in the test target, not the library.)
-private extension Category {
-    static var foodDrinkPlaceholder: Category { .lifestyle }
+private extension CatalogCore.Category {
+    static var foodDrinkPlaceholder: CatalogCore.Category { .lifestyle }
 }

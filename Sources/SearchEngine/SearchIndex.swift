@@ -25,14 +25,14 @@ public enum SearchField: String, Sendable, CaseIterable {
 }
 
 public struct SearchFilters: Sendable, Equatable {
-    public var categories: Set<Category> = []
+    public var categories: Set<CatalogCore.Category> = []
     public var maxAgeRating: AgeRating?
     public var freeOnly: Bool = false
     /// ISO territory the results must be distributable in.
     public var territory: String?
 
     public init(
-        categories: Set<Category> = [],
+        categories: Set<CatalogCore.Category> = [],
         maxAgeRating: AgeRating? = nil,
         freeOnly: Bool = false,
         territory: String? = nil

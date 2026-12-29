@@ -10,7 +10,8 @@ import Foundation
 public enum Tokenizer {
     /// Lowercases, folds diacritics, and splits on anything that is not a
     /// letter or digit. Arabic, CJK, and other scripts pass through as
-    /// whole words (no stemming — see docs/adr/0002).
+    /// whole words (no stemming — see docs/adr/0002), except that Arabic
+    /// vowel marks and tatweel are dropped.
     public static func tokenize(_ text: String) -> [String] {
         let folded = text
             .folding(options: [.diacriticInsensitive, .caseInsensitive],
@@ -18,7 +19,7 @@ public enum Tokenizer {
             .lowercased()
         var tokens: [String] = []
         var current = ""
-        for scalar in folded.unicodeScalars {
+        for scalar in folded.unicodeScalars where !isOptionalArabicMark(scalar) {
             if CharacterSet.alphanumerics.contains(scalar) {
                 current.unicodeScalars.append(scalar)
             } else if !current.isEmpty {
@@ -28,6 +29,17 @@ public enum Tokenizer {
         }
         if !current.isEmpty { tokens.append(current) }
         return tokens.map(stripArabicDefiniteArticle)
+    }
+
+    /// Marks a writer may add to an Arabic word or leave out: tatweel, which
+    /// only stretches it, and the vowel marks (tashkeel). Foundation's
+    /// diacritic folding keeps both, and both count as alphanumerics.
+    /// Hamza and madda are part of the letter and stay.
+    private static func isOptionalArabicMark(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x0640, 0x064B...0x0652, 0x0670: return true
+        default: return false
+        }
     }
 
     /// Arabic listings write "التركيز" where users search "تركيز".

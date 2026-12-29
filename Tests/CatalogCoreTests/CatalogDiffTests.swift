@@ -7,7 +7,7 @@ final class CatalogDiffTests: XCTestCase {
         version: AppVersion = AppVersion(major: 2, minor: 1, patch: 0),
         price: PriceTier = .free,
         ageRating: AgeRating = .fourPlus,
-        category: Category = .productivity,
+        category: CatalogCore.Category = .productivity,
         developerName: String = "Example Labs",
         territories: Set<String> = [],
         metadata: [LocalizedMetadata]? = nil,
